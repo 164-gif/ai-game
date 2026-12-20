@@ -35,7 +35,7 @@ export function random(seed: number) {
   }
 }
 
-export function paintTank(color: string, phase = 0) {
+export function paintTank(color: string, phase = 0, layer: 'full' | 'base' | 'gun' = 'full') {
   const c = surface(26, 26)
   const black = '#0a0c12',
     shadow = shade(color, -0.64),
@@ -67,6 +67,8 @@ export function paintTank(color: string, phase = 0) {
   r(shine, 6, 7, 3, 2)
   r(shine, 17, 7, 3, 2)
   for (const x of [8, 10, 12, 14, 16]) r(black, x, 19, 1, 2)
+  if (layer === 'base') return c.canvas
+  if (layer === 'gun') c.clearRect(0, 0, 26, 26)
   r(black, 7, 11, 12, 6)
   r(black, 9, 9, 8, 10)
   r(shadow, 8, 11, 10, 5)

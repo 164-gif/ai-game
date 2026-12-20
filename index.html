@@ -12,6 +12,7 @@
       <header>
         <h1><img src="/tank.svg" alt="" />TANK<span>BOTS</span></h1>
         <nav>
+          <button id="cup" title="Турнир ботов"><i data-lucide="trophy"></i><span>Турнир</span></button>
           <button id="help"><i data-lucide="circle-help"></i>Как играть</button>
           <button id="sound" class="square" title="Включить звук"></button>
           <button id="full" class="square" title="На весь экран"><i data-lucide="maximize"></i></button>
@@ -19,6 +20,16 @@
       </header>
       <section class="layout">
         <div class="game">
+          <div id="rules">
+            <div class="tabs" aria-label="Режим боя">
+              <button data-rule="deathmatch"><i data-lucide="swords"></i>Бой насмерть</button>
+              <button data-rule="zone"><i data-lucide="flag"></i>Захват зоны</button>
+              <button data-rule="royale"><i data-lucide="crown"></i>Королевская битва</button>
+            </div>
+            <label id="fogLabel" title="Противники видны в радиусе 11 клеток, в кустах до 3"
+              ><input type="checkbox" id="fog" />Туман войны</label
+            >
+          </div>
           <div id="screen" role="img" aria-label="Арена танкового боя">
             <div id="labels"></div>
             <div id="overlay" hidden><div id="notice"></div></div>
@@ -28,6 +39,9 @@
               ><i data-lucide="map"></i><span id="mapname"></span><i data-lucide="chevron-down"></i
               ><select id="map" aria-label="Карта"></select
             ></label>
+            <button id="reroll" title="Сгенерировать другую карту" hidden>
+              <i data-lucide="shuffle"></i>
+            </button>
             <div class="clock"><i data-lucide="timer"></i><span id="time">02:00</span></div>
             <div class="speeds" aria-label="Скорость боя">
               <button class="selected" data-speed="1">1×</button><button data-speed="2">2×</button
@@ -56,6 +70,50 @@
       </section>
     </main>
 
+    <dialog id="league">
+      <article>
+        <div class="dialog-title">
+          <h2><i data-lucide="trophy"></i>Турнир ботов</h2>
+          <button class="square close" title="Закрыть"><i data-lucide="x"></i></button>
+        </div>
+        <p>
+          Серия без графики на случайных картах. Стартовые позиции меняются каждый матч. Рейтинг Elo
+          начинается с 1000.
+        </p>
+        <div class="details">
+          <label>Матчей<input type="number" required id="rounds" min="1" max="1000" value="10" /></label>
+          <label
+            >Режим<select id="seriesMode">
+              <option value="mix">Все по очереди</option>
+              <option value="deathmatch">Бой насмерть</option>
+              <option value="zone">Захват зоны</option>
+              <option value="royale">Королевская битва</option>
+            </select></label
+          >
+          <label
+            >Зерно карт<input type="number" required id="seriesSeed" value="42" min="0" max="2147483647"
+          /></label>
+        </div>
+        <progress value="0" max="1" id="progress"></progress>
+        <p role="status" id="seriesStatus"></p>
+        <table>
+          <thead>
+            <tr>
+              <th>Танк</th>
+              <th>Победы</th>
+              <th>Фраги</th>
+              <th>Урон</th>
+              <th>Elo</th>
+            </tr>
+          </thead>
+          <tbody id="ratings"></tbody>
+        </table>
+        <div class="actions">
+          <button id="export" class="secondary" disabled>Скачать JSON</button
+          ><button class="primary" id="seriesRun">Начать турнир</button>
+        </div>
+      </article>
+    </dialog>
     <dialog id="guide">
       <article>
         <div class="dialog-title">
@@ -68,23 +126,49 @@
           его Python-код и выбор управления. Можно загрузить свой файл .py или оставить готовых ботов и
           сразу начать бой.
         </p>
-        <h3>Побеждает самый результативный</h3>
+        <h3>Бой насмерть</h3>
         <p>
           За две минуты уничтожьте больше танков, чем соперники. При равном счёте решают нанесённый урон,
           затем меньшее число смертей. У каждого танка 3 единицы брони. После уничтожения он возвращается
           через 2 секунды с защитой на 1 секунду.
         </p>
+        <h3>Захват зоны</h3>
+        <p>
+          Останьтесь в центре 5×5 в одиночку. Накопите 30 секунд контроля или лидируйте по времени к концу
+          матча. При спорной зоне счёт останавливается.
+        </p>
+        <h3>Королевская битва</h3>
+        <p>
+          Одна жизнь. Побеждает последний выживший. Через 15 секунд поле начинает сужаться. Красная область
+          снимает единицу брони каждую секунду даже со щитом.
+        </p>
         <div id="legend"></div>
+        <p>
+          Зелёный крест восстанавливает 1 броню, молния даёт 50 энергии. Запас энергии до 100,
+          восстановление 10 в секунду. Мина наносит 2 урона. Снаряд отскакивает от стали один раз и может
+          попасть в стрелка.
+        </p>
+        <p>
+          Туман скрывает соперников, мины и снаряды дальше 11 клеток, в кустах дальше 3. Зритель видит всё.
+          У двух игроков за клавиатурой общий обзор.
+        </p>
         <h3>Вдвоём за одной клавиатурой</h3>
         <p>
           <kbd>WASD</kbd> + <kbd>Пробел</kbd> или <kbd>↑←↓→</kbd> + <kbd>Enter</kbd>. Двигайтесь, чтобы
           развернуть пушку. Удерживайте огонь для серии выстрелов. <kbd>Esc</kbd> ставит бой на паузу.
+        </p>
+        <p>
+          Щит на 0,65 с за 45 энергии — Q или U. Ускорение на 1,2 с за 25 — E или I. Мина за 30 — R или O.
+          Общая перезарядка 2 с. Удерживайте свой Shift для быстрого выстрела за 15. Башню можно развернуть
+          отдельно клавишами F и G или K и L. Вернуть поворот по движению — T или P. Направление рикошета
+          задают Z и X или клавиши запятой и точки.
         </p>
         <h3>Программы ботов</h3>
         <p>
           Каждый бот играет в собственном интерпретаторе Python в браузере. В редакторе есть справка по
           функции <b>tick(s)</b>. Изменения хранятся в этом браузере. Запускайте только доверенный код.
         </p>
+        <button class="copyPrompt">Скопировать промпт для ИИ</button>
       </article>
     </dialog>
     <dialog id="editor">
@@ -112,6 +196,7 @@
             <button id="restore" title="Вернуть исходный пример"><i data-lucide="rotate-ccw"></i></button>
           </div>
           <div id="code"></div>
+          <button class="copyPrompt">Скопировать промпт для ИИ</button>
           <details id="api">
             <summary>Справка по Python API</summary>
             <p>
@@ -124,9 +209,10 @@ def tick(s):
     return {"move": "up", "aim": "left", "shoot": True}</pre
             >
             <p>
-              <code>move</code> — шаг и поворот, <code>aim</code> — отдельный поворот пушки,
+              <code>move</code> — движение корпуса, <code>aim</code> — отдельный поворот пушки,
               <code>shoot</code> — выстрел. Направления <code>up down left right</code>. Шаг раз в 30
-              обновлений (0,3 с), перезарядка 60 обновлений (0,6 с). Снаряд проходит клетку за обновление.
+              обновлений (0,3 с), перезарядка 60 обновлений (0,6 с). Физика 100 Гц. Снаряд проходит клетку
+              за 10 обновлений, быстрый за 5.
             </p>
             <p>
               <code>s["tick"]</code> — обновление 0…11999. <code>s["grid"]</code> — строки поля, доступ по
@@ -146,6 +232,13 @@ def tick(s):
               <code>route(s, enemy)</code> — шаг к цели, <code>dodge(s)</code> — манёвр уклонения и
               <code>adjacent(s, direction)</code> — тип соседней клетки. Если направления нет, функция
               вернёт <code>None</code>.
+            </p>
+            <p>
+              Используйте <code>ability</code> (shield, boost, mine), <code>ammo</code> (normal, fast),
+              <code>bounce</code> (left, right). В снимке есть
+              <code>mode, fog, safe, zone, mines, pickups</code>. В модуле arena доступны
+              <code>danger(s)</code> и <code>simulate(s, action, ticks, opponents)</code>. Полное описание
+              есть в промпте.
             </p>
             <p>Лимит на решение — 500 мс. Ошибка отключает танк на текущий бой.</p>
           </details>
@@ -171,6 +264,7 @@ def tick(s):
           <thead>
             <tr>
               <th>Танк</th>
+              <th id="resultMetric" hidden></th>
               <th>Фраги</th>
               <th>Урон</th>
               <th>Смерти</th>

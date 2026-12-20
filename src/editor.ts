@@ -3,7 +3,7 @@ import { python } from '@codemirror/lang-python'
 import { oneDark } from '@codemirror/theme-one-dark'
 import { EditorState } from '@codemirror/state'
 import { Brain, defaults, type Player } from './bots'
-import { Game } from './game'
+import { Game, type Mode } from './game'
 
 const $ = (id: string) => document.getElementById(id)!
 const panel = $('editor') as HTMLDialogElement
@@ -72,7 +72,15 @@ $('download').onclick = () => {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
-export function edit(id: number, players: Player[], map: number, save: (value: Player) => void) {
+export function edit(
+  id: number,
+  players: Player[],
+  map: number,
+  rules: Mode,
+  fog: boolean,
+  seed: number,
+  save: (value: Player) => void,
+) {
   current = id
   const p = players[id]
   mode.value = p.mode
@@ -90,16 +98,14 @@ export function edit(id: number, players: Player[], map: number, save: (value: P
     status.className = 'good'
     status.textContent = 'Загрузка Python…'
     try {
-      await worker.init(code.state.doc.toString(), id)
-      const sample = new Game(players.length, map)
+      await worker.init(code.state.doc.toString(), id, seed)
+      const sample = new Game(players.length, map, rules, fog, seed)
       const decisions = []
       for (let i = 0; i < 10 && trial === worker; i++) {
-        worker.update(sample.state(id))
-        await new Promise((resolve) => setTimeout(resolve, 90))
-        decisions[id] = worker.action
-        sample.step(decisions)
+        decisions[id] = await worker.think(sample.state(id))
+        for (let k = 0; k < 8; k++) sample.step(decisions)
       }
-      if (trial === worker) status.textContent = 'Первые 10 обновлений прошли без ошибок.'
+      if (trial === worker) status.textContent = 'Первые 10 решений прошли без ошибок.'
     } catch (e) {
       if (trial === worker) {
         status.className = ''

@@ -1,6 +1,6 @@
 import Phaser from 'phaser'
 import { WIDTH, HEIGHT } from './maps'
-import { vector, type Game, type Effect } from './game'
+import { safeArea, zone, vector, type Game, type Effect } from './game'
 import { colors } from './bots'
 import { CELL, EDGE, rect, paintTank, floor, tiles, frame } from './pixels'
 
@@ -9,18 +9,23 @@ const W = WIDTH * CELL + EDGE * 2,
 const center = (v: number) => Math.round(EDGE + CELL * (v + 0.5))
 const terrain = tiles()
 const background = floor(W, H)
-const sprites = colors.map((color) => [paintTank(color), paintTank(color, 1)])
+const sprites = colors.map((color) => [
+  paintTank(color, 0, 'base'),
+  paintTank(color, 1, 'base'),
+  paintTank(color, 0, 'gun'),
+])
+let humans: number[] = []
 const rotation = { up: 0, left: -1, right: 1, down: 2 }
 const labels = document.getElementById('labels')!
 let game: Game,
   timescale = 1,
   active = false,
   paused = false,
-  elapsed = 0,
-  lastStep = 0
+  elapsed = 0
 let effects: (Effect & { start: number })[] = []
 let positions: { x: number; y: number; fromX: number; fromY: number; start: number }[] = []
-export function showBoard(g: Game, names: string[], inBattle = false) {
+export function showBoard(g: Game, names: string[], inBattle = false, players: number[] = []) {
+  humans = players
   game = g
   active = inBattle
   effects = []
@@ -43,7 +48,6 @@ export function speed(n: number) {
   timescale = n
 }
 export function stepView() {
-  lastStep = elapsed
   for (const t of game.tanks) {
     const p = positions[t.id]
     if (t.x === p.x && t.y === p.y) continue
@@ -53,6 +57,10 @@ export function stepView() {
   effects.push(...game.effects.map((e) => ({ ...e, start: elapsed })))
 }
 
+let suspended = false
+export function suspendView(value: boolean) {
+  suspended = value
+}
 class Board extends Phaser.Scene {
   texture!: Phaser.Textures.CanvasTexture
   create() {
@@ -60,7 +68,7 @@ class Board extends Phaser.Scene {
     this.add.image(0, 0, 'battlefield').setOrigin(0)
   }
   update(_time: number, delta: number) {
-    if (!game) return
+    if (!game || suspended) return
     if (!paused) elapsed += Math.min(100, delta) * (active ? timescale : 1)
     const c = this.texture.context
     c.imageSmoothingEnabled = false
@@ -78,12 +86,78 @@ class Board extends Phaser.Scene {
         c.drawImage(set[index % set.length], a, b)
         if (v === '~' && game.grid[y - 1]?.[x] !== '~') r('#102442aa', a, b, 24, 3)
       }
+    if (game.mode === 'royale') {
+      const a = safeArea(game.tick)
+      const l = EDGE + a.left * CELL,
+        top = EDGE + a.top * CELL,
+        right = EDGE + (a.right + 1) * CELL,
+        bottom = EDGE + (a.bottom + 1) * CELL
+      r('#cc294976', 0, 0, W, top)
+      r('#cc294976', 0, bottom, W, H - bottom)
+      r('#cc294976', 0, top, l, bottom - top)
+      r('#cc294976', right, top, W - right, bottom - top)
+      c.strokeStyle = '#ff5a66'
+      c.lineWidth = 2
+      c.strokeRect(l, top, right - l, bottom - top)
+    }
+    if (game.mode === 'zone') {
+      const col = game.owner === null ? '#ffc14b' : colors[game.owner]
+      const x = center(zone.x),
+        y = center(zone.y),
+        s = zone.radius * CELL + CELL / 2
+      r(col + '25', x - s, y - s, 2 * s, 2 * s)
+      for (let i = 0; i < 2 * s; i += 10) {
+        r(col, x - s + i, y - s, 6, 2)
+        r(col, x - s + i, y + s - 2, 6, 2)
+        r(col, x - s, y - s + i, 2, 6)
+        r(col, x + s - 2, y - s + i, 2, 6)
+      }
+      r(col, x - 7, y - 9, 2, 19)
+      r(col, x - 5, y - 9, 13, 9)
+      r(col, x - 10, y + 9, 8, 2)
+    }
+    const seen = (p: { x: number; y: number }) =>
+      !game.fog ||
+      !humans.length ||
+      humans.some((id) => game.tanks[id].hp && game.visible(game.tanks[id], p))
+    for (const p of game.pickups) {
+      if (p.ready) continue
+      const x = center(p.x),
+        y = center(p.y)
+      const color = p.kind === 'repair' ? '#6def9d' : '#ffe05c'
+      r('#0c1016', x - 9, y - 9, 18, 18)
+      r(color, x - 8, y - 8, 16, 16)
+      r('#17202a', x - 7, y - 7, 14, 14)
+      if (p.kind === 'repair') {
+        r(color, x - 2, y - 5, 4, 10)
+        r(color, x - 5, y - 2, 10, 4)
+      } else {
+        r(color, x - 2, y - 5, 4, 4)
+        r(color, x - 4, y - 2, 7, 3)
+        r(color, x, y + 1, 2, 4)
+        r(color, x + 2, y, 2, 2)
+      }
+    }
+    for (const m of game.mines) {
+      if (!seen(m) && !humans.includes(m.owner)) continue
+      const x = center(m.x),
+        y = center(m.y)
+      r('#070a10', x - 8, y - 4, 16, 10)
+      r('#727a85', x - 6, y - 5, 12, 8)
+      r(colors[m.owner], x - 5, y, 10, 2)
+      r(m.arm ? '#888888' : elapsed % 400 < 200 ? '#ff3030' : '#ffffff', x - 2, y - 6, 4, 4)
+    }
+    if (game.fog && humans.length)
+      for (let y = 0; y < HEIGHT; y++)
+        for (let x = 0; x < WIDTH; x++) {
+          if (!seen({ x, y })) r('#090d19b0', EDGE + x * CELL, EDGE + y * CELL, CELL, CELL)
+        }
     for (const t of game.tanks) {
       const tag = labels.children[t.id] as HTMLElement
-      tag.hidden = !t.hp
-      if (!t.hp) continue
+      tag.hidden = !t.hp || !seen(t)
+      if (tag.hidden) continue
       const p = positions[t.id],
-        k = Math.min(1, (elapsed - p.start) / 210)
+        k = Math.min(1, (elapsed - p.start) / (t.boost ? 110 : 210))
       const x = center(p.fromX + (p.x - p.fromX) * k),
         y = center(p.fromY + (p.y - p.fromY) * k)
       const color = colors[t.id]
@@ -94,8 +168,10 @@ class Board extends Phaser.Scene {
       c.save()
       c.translate(x, y)
       r('#06080acc', -12, -8, 24, 23)
-      c.rotate((rotation[t.dir] * Math.PI) / 2)
+      c.rotate((rotation[t.hull] * Math.PI) / 2)
       c.drawImage(sprites[t.id][k < 1 ? Math.floor(elapsed / 55) % 2 : 0], -13, -13)
+      c.rotate(((rotation[t.dir] - rotation[t.hull]) * Math.PI) / 2)
+      c.drawImage(sprites[t.id][2], -13, -13)
       c.restore()
       if (t.shield && elapsed % 220 < 130) {
         for (const i of [-1, 1])
@@ -110,16 +186,26 @@ class Board extends Phaser.Scene {
       }
     }
     for (const bullet of game.bullets) {
+      if (!seen(bullet) && !humans.includes(bullet.owner)) continue
       const [dx, dy] = vector[bullet.dir]
-      const t = Math.min(1, (elapsed - lastStep) / 100)
-      const x = center(bullet.x - dx * (1 - t)),
-        y = center(bullet.y - dy * (1 - t))
+      const t = 1 - bullet.wait / bullet.period
+      const x = center(bullet.x + dx * t),
+        y = center(bullet.y + dy * t)
       for (let j = 3; j >= 0; j--)
-        r(['#ffec85', '#ffa52b', '#ec5625', '#8c381e'][j], x - 2 - dx * j * 3, y - 2 - dy * j * 3, 4, 4)
+        r(
+          (bullet.period === 5
+            ? ['#bafbff', '#55d7ff', '#267fbd', '#25426b']
+            : ['#ffec85', '#ffa52b', '#ec5625', '#8c381e'])[j],
+          x - 2 - dx * j * 3,
+          y - 2 - dy * j * 3,
+          4,
+          4,
+        )
       r('#fff', x - 1, y - 1, 3, 3)
     }
     effects = effects.filter((e) => elapsed - e.start < (e.kind === 'boom' ? 470 : 165))
     for (const e of effects) {
+      if (!seen(e)) continue
       const size = e.kind === 'boom' ? 22 : e.kind === 'shoot' ? 7 : 11
       const d = (elapsed - e.start) / (size === 22 ? 470 : 165)
       const [dx, dy] = e.dir ? vector[e.dir] : [0, 0]

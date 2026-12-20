@@ -1,4 +1,3 @@
-import helpers from './arena.py?raw'
 const botFiles = import.meta.glob('../bots/bot*.py', {
   eager: true,
   query: '?raw',
@@ -35,69 +34,49 @@ export type Player = { name: string; code: string; file: string; mode: 'python' 
 export function defaults(i: number): Player {
   const file = 'bot' + String(i + 1).padStart(2, '0') + '.py'
   const code = botFiles['../bots/' + file]
-  if (!code) throw new Error('Missing Python bot file: ' + file)
+  if (code === undefined) throw new Error('Missing Python bot file: ' + file)
   return { name: names[i], file, code, mode: 'python' }
 }
 export class Brain {
-  worker = new Worker(new URL('brain.js', document.baseURI))
-  action: Command = {}
-  private initPromise?: Promise<void>
-  private responseTimer?: number
-  private rejectInit?: (error: Error) => void
-  onerror?: (error: Error) => void
-
-  constructor() {
-    this.worker.onmessage = ({ data }) => {
-      if (data.ready) {
-        this.rejectInit = undefined
-        this.initPromise = undefined
-      } else if (data.error) {
-        const error = new Error(data.error)
-        if (this.rejectInit) {
-          this.rejectInit(error)
-          this.rejectInit = undefined
-          this.initPromise = undefined
-        } else this.onerror?.(error)
-      } else if (data.action) {
-        window.clearTimeout(this.responseTimer)
-        this.action = data.action
+  private worker = new Worker(new URL('./brain.worker.ts', import.meta.url), { type: 'module' })
+  private cancel?: () => void
+  private stopped = false
+  private call<T>(data: object, ms = 500): Promise<T> {
+    if (this.stopped) return Promise.reject(new Error('Остановлено'))
+    if (this.cancel) return Promise.reject(new Error('Бот ещё занят'))
+    return new Promise((resolve, reject) => {
+      const done = (value?: T, err?: string) => {
+        clearTimeout(timeout)
+        this.cancel = undefined
+        this.worker.onmessage = this.worker.onerror = null
+        if (err) reject(new Error(err))
+        else resolve(value!)
       }
-    }
-    this.worker.onerror = (event) => {
-      const error = new Error(event.message || 'Ошибка рабочего потока Python')
-      if (this.rejectInit) this.rejectInit(error)
-      else this.onerror?.(error)
-      this.rejectInit = undefined
-      this.initPromise = undefined
-    }
-  }
-
-  init(source: string, id: number): Promise<void> {
-    this.initPromise = new Promise((resolve, reject) => {
-      this.rejectInit = reject
-      const onMessage = this.worker.onmessage
-      this.worker.onmessage = (event) => {
-        if (event.data.ready) {
-          this.worker.onmessage = onMessage
-          this.rejectInit = undefined
-          resolve()
-        } else onMessage?.call(this.worker, event)
-      }
-      this.worker.postMessage({ init: true, source, id, helpers })
+      const timeout = setTimeout(() => {
+        done(undefined, 'Превышен лимит ' + ms + ' мс')
+        this.stop()
+      }, ms)
+      this.worker.onmessage = (e) => done(e.data.result, e.data.error)
+      this.worker.onerror = (e) => done(undefined, e.message || 'Ошибка загрузки Python')
+      this.cancel = () => done(undefined, 'Остановлено')
+      this.worker.postMessage(data)
     })
-    return this.initPromise
   }
-  update(state: ReturnType<Game['state']>) {
-    this.worker.postMessage({ state })
-    window.clearTimeout(this.responseTimer)
-    this.responseTimer = window.setTimeout(() => {
-      const error = new Error('Превышено время решения 500 мс')
-      this.stop()
-      this.onerror?.(error)
-    }, 500)
+  init(source: string, id: number, seed = 44) {
+    return this.call<void>({ op: 'init', source, id, seed }, 30000)
+  }
+  reset(id: number, seed: number) {
+    return this.call<void>({ op: 'reset', id, seed }, 30000)
+  }
+  think(state: ReturnType<Game['state']>) {
+    return this.call<Command>({ op: 'think', state })
+  }
+  end(result: object) {
+    return this.call<object>({ op: 'end', result })
   }
   stop() {
-    this.rejectInit?.(new Error('Worker stopped'))
+    this.stopped = true
+    this.cancel?.()
     this.worker.terminate()
   }
 }

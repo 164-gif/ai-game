@@ -195,7 +195,7 @@ nav button:hover,
 #screen {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 7/5;
+  aspect-ratio: 38/26;
   background: #141519;
   box-shadow:
     0 4px 0 #07080b,
@@ -863,5 +863,171 @@ th:first-child {
   }
   #roster {
     gap: 7px;
+  }
+}
+
+.game {
+  gap: 12px;
+}
+#rules,
+.tabs,
+#fogLabel {
+  display: flex;
+  align-items: center;
+}
+#rules {
+  justify-content: space-between;
+  gap: 8px;
+}
+.tabs {
+  gap: 5px;
+}
+.tabs button,
+#cup {
+  font-size: 14px;
+  padding: 0 12px;
+  height: 38px;
+  gap: 7px;
+  white-space: nowrap;
+}
+#cup {
+  width: auto;
+  height: 42px;
+}
+#cup svg {
+  color: var(--orange);
+}
+.tabs button {
+  color: #c4c6cf;
+  border: 1px solid transparent;
+}
+.tabs button:hover:not(:disabled) {
+  background: var(--surface);
+}
+.tabs button[aria-pressed='true'] {
+  color: #ffb354;
+  background: #382819;
+  border-color: #805128;
+  opacity: 1;
+}
+.tabs svg {
+  width: 17px;
+}
+#fogLabel {
+  gap: 7px;
+  font-size: 14px;
+  color: #c4c6cf;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#fog {
+  accent-color: var(--orange);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+#reroll {
+  color: var(--orange);
+  margin-right: auto;
+  margin-left: 12px;
+}
+#league {
+  width: min(94vw, 630px);
+}
+#league .details {
+  margin-top: 16px;
+}
+#league .details label:nth-child(2) {
+  flex: 1.55;
+}
+#league progress {
+  width: 100%;
+  margin: 16px 0 8px;
+  accent-color: var(--orange);
+}
+#seriesStatus {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+.copyPrompt {
+  color: var(--orange);
+  margin-top: 14px;
+  font-size: 14px;
+}
+.player.out {
+  opacity: 0.52;
+}
+.player.holding {
+  border-color: var(--orange);
+}
+.score {
+  font-size: 19px;
+}
+@media (min-width: 951px) {
+  main {
+    width: min(94vw, 1460px, calc(136svh + 36px));
+    padding-block: 14px 22px;
+  }
+  header {
+    margin-bottom: 20px;
+  }
+}
+@media (max-width: 1200px) {
+  .tabs button {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  #fogLabel {
+    font-size: 13px;
+  }
+}
+@media (max-width: 950px) {
+  #cup {
+    height: 36px;
+  }
+}
+@media (max-width: 680px) {
+  #rules {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .tabs {
+    width: 100%;
+    justify-content: space-between;
+    gap: 0;
+  }
+  .tabs button {
+    padding: 0 4px;
+    font-size: clamp(10px, 2.85vw, 13px);
+    height: 32px;
+  }
+  .tabs svg {
+    display: none;
+  }
+  #cup {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+  #cup span {
+    display: none;
+  }
+  #reroll {
+    margin-left: 4px;
+  }
+  #league table {
+    font-size: 12px;
+  }
+  #league th {
+    font-size: 11px;
+  }
+  #league .details {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .score {
+    padding: 2px;
+    font-size: 14px;
   }
 }

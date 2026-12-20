@@ -1,7 +1,7 @@
 import { copyFileSync, mkdirSync } from 'node:fs'
 mkdirSync('public/python', { recursive: true })
 for (const name of [
-  'pyodide.js',
+  'pyodide.mjs',
   'pyodide.asm.js',
   'pyodide.asm.wasm',
   'pyodide-lock.json',

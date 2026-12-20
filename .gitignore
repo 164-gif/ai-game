@@ -3,3 +3,4 @@ dist/
 public/python/
 *.log
 test-output/
+league-results.json

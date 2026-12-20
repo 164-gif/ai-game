@@ -7,7 +7,8 @@
     "build": "node prepare.mjs && tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "tsx --test tests/*.test.ts",
-    "test:browser": "node tests/check.mjs"
+    "test:browser": "node tests/check.mjs",
+    "league": "npm run build && node league.mjs"
   },
   "dependencies": {
     "@codemirror/lang-python": "^6.2.1",
