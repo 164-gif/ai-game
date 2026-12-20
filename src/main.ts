@@ -44,7 +44,7 @@ import {
   type Direction,
 } from './game'
 import { tiles, paintTank, surface } from './pixels'
-import { suspendView, startView, showBoard, stepView, speed, freeze } from './view'
+import { syncView, suspendView, startView, showBoard, stepView, speed, freeze } from './view'
 
 const $ = (id: string) => document.getElementById(id)!
 const button = (id: string) => $(id) as HTMLButtonElement
@@ -118,7 +118,7 @@ try {
         custom.add(i)
         return old
       }
-      return { ...base, name: old.name, mode: old.mode }
+      return { ...base, name: i === 0 && old.name === 'Blitz' ? base.name : old.name, mode: old.mode }
     })
   }
 } catch {}
@@ -255,7 +255,8 @@ document.querySelectorAll<HTMLButtonElement>('[data-speed]').forEach(
 )
 function clock() {
   const s = Math.ceil((TICKS - game.tick) / TICKS_PER_SECOND)
-  $('time').textContent = [Math.floor(s / 60), s % 60].map((v) => String(v).padStart(2, '0')).join(':')
+  const value = [Math.floor(s / 60), s % 60].map((v) => String(v).padStart(2, '0')).join(':')
+  if ($('time').textContent !== value) $('time').textContent = value
 }
 function score() {
   clock()
@@ -496,7 +497,8 @@ function think(id: number, b: Brain) {
 function run() {
   if (phase !== 'race') return
   const now = performance.now()
-  accumulated += Math.min(250, now - lastTime) * rate
+  // Limit catch-up after a long browser stall so units don't skip whole cells.
+  accumulated += Math.min(50, now - lastTime) * rate
   lastTime = now
   const ms = 1000 / TICKS_PER_SECOND
   for (const t of game.tanks) {
@@ -508,6 +510,7 @@ function run() {
     if (!b) commands[t.id] = manual(t.id)
     else if (!pending[t.id] && game.tick >= (nextDecision[t.id] ?? 0)) think(t.id, b)
   }
+  const hudFrame = Math.floor(game.tick / 5)
   while (accumulated >= ms && !game.over) {
     accumulated -= ms
     game.step(commands)
@@ -519,7 +522,8 @@ function run() {
       if (e.kind === 'pickup') beep(770, 0.16, 0.03)
     }
   }
-  score()
+  syncView(now, accumulated)
+  if (game.over || Math.floor(game.tick / 5) !== hudFrame) score()
   if (game.over) {
     finish()
     return
@@ -679,7 +683,11 @@ $('export').onclick = () => {
   if (series)
     download(
       'tankbots.json',
-      JSON.stringify({ completed: series.completed, players: series.entries }, null, 2),
+      JSON.stringify(
+        { completed: series.completed, players: series.entries, matches: series.history },
+        null,
+        2,
+      ),
     )
 }
 $('seriesRun').onclick = async () => {

@@ -20,7 +20,8 @@ def tick(s):
         if aim and e["shield"] < 5 * distance(me, e):
             a.update(aim=aim, shoot=True, ammo="fast")
             break
-    if me["delay"]:
+    # Планируем следующий шаг до окончания текущего.
+    if me["delay"] > 10:
         return a
 
     move = dodge(s)

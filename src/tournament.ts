@@ -14,6 +14,7 @@ export type Entry = {
 export class Tournament {
   entries: Entry[]
   completed = 0
+  history: { mode: Mode; seed: number; places: number[]; ticks: number }[] = []
   private workers: Brain[] = []
   stopped = false
   constructor(
@@ -82,6 +83,7 @@ export class Tournament {
           entry.damage += g.tanks[i].damage
           entry.memory = outcomes[i]
         }
+        this.history.push({ mode: rules, seed: g.seed, places, ticks: g.tick })
         this.completed++
         update(g)
       }

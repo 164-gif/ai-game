@@ -6,7 +6,7 @@ const botFiles = import.meta.glob('../bots/bot*.py', {
 import type { Command, Game } from './game'
 
 export const names = [
-  'Blitz',
+  'Merlin',
   'Viper',
   'Frost',
   'Shadow',

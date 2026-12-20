@@ -139,3 +139,37 @@ test('fog filters enemies, mine activates, turret moves independently', () => {
   for (let i = 0; i < 50; i++) g.step([{}, { move: 'left' }])
   assert.equal(g.tanks[1].hp, 1)
 })
+
+import { Motion } from '../src/motion'
+
+test('continuous held motion covers the full 30 ticks without a stop', () => {
+  const g = new Game(2, 0)
+  g.grid[2] = '.'.repeat(WIDTH)
+  const t = g.tanks[0]
+  const track = new Motion(t)
+  for (let i = 0; i < 120; i++) {
+    g.step([{ move: 'right' }])
+    track.update(t, g.tick)
+    for (const f of [0, 0.5, 0.95]) {
+      const x = track.sample(g.tick + f).x
+      assert.ok(Math.abs(x - (2 + (i + f) / 30)) < 1e-8)
+    }
+  }
+})
+
+test('boost changes the remaining travel time without snapping or going backwards', () => {
+  const g = new Game(2, 0)
+  g.grid[2] = '.'.repeat(WIDTH)
+  const t = g.tanks[0]
+  const track = new Motion(t)
+  let previous = 2
+  for (let i = 0; i < 166; i++) {
+    g.step([{ move: 'right', ability: i === 5 ? 'boost' : undefined }])
+    const before = track.sample(g.tick)
+    track.update(t, g.tick)
+    const after = track.sample(g.tick)
+    assert.ok(Math.abs(after.x - before.x) < 1e-8)
+    if (i > 0) assert.ok(after.x > previous && after.x - previous <= 1 / 15 + 1e-8)
+    previous = after.x
+  }
+})

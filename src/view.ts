@@ -1,6 +1,7 @@
+import { Motion } from './motion'
 import Phaser from 'phaser'
 import { WIDTH, HEIGHT } from './maps'
-import { safeArea, zone, vector, type Game, type Effect } from './game'
+import { TICKS_PER_SECOND, safeArea, zone, vector, type Game, type Effect } from './game'
 import { colors } from './bots'
 import { CELL, EDGE, rect, paintTank, floor, tiles, frame } from './pixels'
 
@@ -23,14 +24,23 @@ let game: Game,
   paused = false,
   elapsed = 0
 let effects: (Effect & { start: number })[] = []
-let positions: { x: number; y: number; fromX: number; fromY: number; start: number }[] = []
+let positions: Motion[] = []
+let stamp = 0,
+  remainder = 0,
+  renderTick = 0
+const stepMs = 1000 / TICKS_PER_SECOND
+export function syncView(now: number, pendingMs: number) {
+  stamp = now
+  remainder = pendingMs
+}
 export function showBoard(g: Game, names: string[], inBattle = false, players: number[] = []) {
   humans = players
   game = g
   active = inBattle
   effects = []
   paused = false
-  positions = g.tanks.map((t) => ({ x: t.x, y: t.y, fromX: t.x, fromY: t.y, start: 0 }))
+  positions = g.tanks.map((t) => new Motion(t))
+  renderTick = stamp = remainder = 0
   labels.replaceChildren(
     ...names.map((name, id) => {
       const el = document.createElement('span')
@@ -48,13 +58,8 @@ export function speed(n: number) {
   timescale = n
 }
 export function stepView() {
-  for (const t of game.tanks) {
-    const p = positions[t.id]
-    if (t.x === p.x && t.y === p.y) continue
-    const jump = Math.abs(t.x - p.x) + Math.abs(t.y - p.y) > 1
-    Object.assign(p, { fromX: jump ? t.x : p.x, fromY: jump ? t.y : p.y, x: t.x, y: t.y, start: elapsed })
-  }
-  effects.push(...game.effects.map((e) => ({ ...e, start: elapsed })))
+  for (const t of game.tanks) positions[t.id].update(t, game.tick)
+  for (const e of game.effects) effects.push({ ...e, start: game.tick * stepMs })
 }
 
 let suspended = false
@@ -69,7 +74,12 @@ class Board extends Phaser.Scene {
   }
   update(_time: number, delta: number) {
     if (!game || suspended) return
-    if (!paused) elapsed += Math.min(100, delta) * (active ? timescale : 1)
+    if (active && !paused) {
+      const fraction = stamp ? (remainder + (performance.now() - stamp) * timescale) / stepMs : 0
+      renderTick = Math.min(game.tick + 1, game.tick + fraction)
+    }
+    if (active) elapsed = renderTick * stepMs
+    else elapsed += Math.min(100, delta)
     const c = this.texture.context
     c.imageSmoothingEnabled = false
     c.drawImage(background, 0, 0)
@@ -156,10 +166,10 @@ class Board extends Phaser.Scene {
       const tag = labels.children[t.id] as HTMLElement
       tag.hidden = !t.hp || !seen(t)
       if (tag.hidden) continue
-      const p = positions[t.id],
-        k = Math.min(1, (elapsed - p.start) / (t.boost ? 110 : 210))
-      const x = center(p.fromX + (p.x - p.fromX) * k),
-        y = center(p.fromY + (p.y - p.fromY) * k)
+      const p = positions[t.id].sample(renderTick)
+      const x = center(p.x),
+        y = center(p.y)
+      const heading = p.moving ? p.facing : t.hull
       const color = colors[t.id]
       tag.style.left = (100 * x) / W + '%'
       tag.style.top = (100 * (y - 14)) / H + '%'
@@ -168,9 +178,9 @@ class Board extends Phaser.Scene {
       c.save()
       c.translate(x, y)
       r('#06080acc', -12, -8, 24, 23)
-      c.rotate((rotation[t.hull] * Math.PI) / 2)
-      c.drawImage(sprites[t.id][k < 1 ? Math.floor(elapsed / 55) % 2 : 0], -13, -13)
-      c.rotate(((rotation[t.dir] - rotation[t.hull]) * Math.PI) / 2)
+      c.rotate((rotation[heading] * Math.PI) / 2)
+      c.drawImage(sprites[t.id][p.moving ? Math.floor(elapsed / 55) % 2 : 0], -13, -13)
+      c.rotate(((rotation[t.dir] - rotation[heading]) * Math.PI) / 2)
       c.drawImage(sprites[t.id][2], -13, -13)
       c.restore()
       if (t.shield && elapsed % 220 < 130) {
@@ -188,7 +198,7 @@ class Board extends Phaser.Scene {
     for (const bullet of game.bullets) {
       if (!seen(bullet) && !humans.includes(bullet.owner)) continue
       const [dx, dy] = vector[bullet.dir]
-      const t = 1 - bullet.wait / bullet.period
+      const t = Math.min(1, 1 - (bullet.wait - Math.max(0, renderTick - game.tick)) / bullet.period)
       const x = center(bullet.x + dx * t),
         y = center(bullet.y + dy * t)
       for (let j = 3; j >= 0; j--)

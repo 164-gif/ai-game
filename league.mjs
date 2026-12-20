@@ -1,6 +1,8 @@
 // Run compiled tournament logic without a window or a Phaser canvas.
 import { chromium } from 'playwright'
 import { preview } from 'vite'
+import { mkdir } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 const { values } = parseArgs({
   options: {
@@ -30,6 +32,12 @@ if (
   throw Error(
     'Проверьте --players 2…10, --rounds 1…1000, --seed 0…2147483647, --mode mix|deathmatch|zone|royale',
   )
+}
+// The WASM cache and browser profile can exceed a small system tmpfs quota.
+if (!process.env.TMPDIR) {
+  const temp = resolve('node_modules/.cache/tankbots')
+  await mkdir(temp, { recursive: true })
+  process.env.TMPDIR = temp
 }
 const server = await preview({ preview: { host: '127.0.0.1', port: 0, open: false } })
 let browser
