@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+<path fill="#58a7df" d="M5 5V3Q5 1 10 1T15 3V7Q15 9.5 12 9.5H7Q4 9.5 4 13V15H3Q1 15 1 10T4 5.9H10V5Z"/>
+<circle cx="7.5" cy="3.3" r="1" fill="#19202a"/>
+<path transform="rotate(180 10 10)" fill="#ffcf50" d="M5 5V3Q5 1 10 1T15 3V7Q15 9.5 12 9.5H7Q4 9.5 4 13V15H3Q1 15 1 10T4 5.9H10V5Z"/>
+<circle cx="12.5" cy="16.7" r="1" fill="#19202a"/>
+</svg>

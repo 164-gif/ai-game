@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#101115" />
+    <title>TankBots — Арена Python</title>
+    <link rel="icon" href="/tank.svg" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1><img src="/tank.svg" alt="" />TANK<span>BOTS</span></h1>
+        <nav>
+          <button id="help"><i data-lucide="circle-help"></i>Как играть</button>
+          <button id="sound" class="square" title="Включить звук"></button>
+          <button id="full" class="square" title="На весь экран"><i data-lucide="maximize"></i></button>
+        </nav>
+      </header>
+      <section class="layout">
+        <div class="game">
+          <div id="screen" role="img" aria-label="Арена танкового боя">
+            <div id="labels"></div>
+            <div id="overlay" hidden><div id="notice"></div></div>
+          </div>
+          <div class="toolbar panel">
+            <label class="map" title="Выбрать карту"
+              ><i data-lucide="map"></i><span id="mapname"></span><i data-lucide="chevron-down"></i
+              ><select id="map" aria-label="Карта"></select
+            ></label>
+            <div class="clock"><i data-lucide="timer"></i><span id="time">02:00</span></div>
+            <div class="speeds" aria-label="Скорость боя">
+              <button class="selected" data-speed="1">1×</button><button data-speed="2">2×</button
+              ><button data-speed="4">4×</button>
+            </div>
+          </div>
+        </div>
+        <aside class="panel">
+          <div class="roster-head">
+            <h2><i data-lucide="users"></i><span id="caption">Игроки</span></h2>
+            <div class="stepper" id="stepper">
+              <button id="minus" title="Убрать игрока"><i data-lucide="minus"></i></button>
+              <b id="count"></b>
+              <button id="plus" title="Добавить игрока"><i data-lucide="plus"></i></button>
+            </div>
+            <span id="scoreTitle" hidden>Фраги</span>
+          </div>
+          <div id="roster"></div>
+          <div class="controls">
+            <button type="button" class="primary" id="play"></button>
+            <button type="button" class="square" title="Вернуться к настройке" id="reset" hidden>
+              <i data-lucide="square"></i>
+            </button>
+          </div>
+        </aside>
+      </section>
+    </main>
+
+    <dialog id="guide">
+      <article>
+        <div class="dialog-title">
+          <h2>Как играть</h2>
+          <button class="square close" title="Закрыть"><i data-lucide="x"></i></button>
+        </div>
+        <h3>Соберите от 2 до 10 танков</h3>
+        <p>
+          Нажмите <b>−</b> или <b>+</b>, чтобы поменять состав. Кнопка <b>&lt;/&gt;</b> у танка открывает
+          его Python-код и выбор управления. Можно загрузить свой файл .py или оставить готовых ботов и
+          сразу начать бой.
+        </p>
+        <h3>Побеждает самый результативный</h3>
+        <p>
+          За две минуты уничтожьте больше танков, чем соперники. При равном счёте решают нанесённый урон,
+          затем меньшее число смертей. У каждого танка 3 единицы брони. После уничтожения он возвращается
+          через 2 секунды с защитой на 1 секунду.
+        </p>
+        <div id="legend"></div>
+        <h3>Вдвоём за одной клавиатурой</h3>
+        <p>
+          <kbd>WASD</kbd> + <kbd>Пробел</kbd> или <kbd>↑←↓→</kbd> + <kbd>Enter</kbd>. Двигайтесь, чтобы
+          развернуть пушку. Удерживайте огонь для серии выстрелов. <kbd>Esc</kbd> ставит бой на паузу.
+        </p>
+        <h3>Программы ботов</h3>
+        <p>
+          Каждый бот играет в собственном интерпретаторе Python в браузере. В редакторе есть справка по
+          функции <b>tick(s)</b>. Изменения хранятся в этом браузере. Запускайте только доверенный код.
+        </p>
+      </article>
+    </dialog>
+    <dialog id="editor">
+      <article>
+        <div class="dialog-title">
+          <h2><i data-lucide="code-xml"></i>Настройка танка</h2>
+          <button class="square close" title="Закрыть"><i data-lucide="x"></i></button>
+        </div>
+        <div class="details">
+          <label>Имя танка<input id="name" maxlength="12" autocomplete="off" /></label>
+          <label
+            >Управление<select id="mode">
+              <option value="python">Бот · Python</option>
+              <option value="wasd">WASD + Пробел</option>
+              <option value="arrows">Стрелки + Enter</option>
+            </select></label
+          >
+        </div>
+        <div id="bot">
+          <div class="files">
+            <span><img src="/python.svg" alt="" /><b id="filename"></b></span>
+            <button id="open" title="Загрузить .py"><i data-lucide="upload"></i>Загрузить</button>
+            <input type="file" id="file" accept=".py,text/x-python" hidden />
+            <button id="download" title="Скачать .py"><i data-lucide="download"></i></button>
+            <button id="restore" title="Вернуть исходный пример"><i data-lucide="rotate-ccw"></i></button>
+          </div>
+          <div id="code"></div>
+          <details id="api">
+            <summary>Справка по Python API</summary>
+            <p>
+              Функция <code>tick(s)</code> вызывается автоматически в отдельном потоке примерно 12 раз в
+              секунду. Верните словарь или <code>None</code>. Все команды необязательны. Глобальные
+              переменные сохраняются до конца матча.
+            </p>
+            <pre>
+def tick(s):
+    return {"move": "up", "aim": "left", "shoot": True}</pre
+            >
+            <p>
+              <code>move</code> — шаг и поворот, <code>aim</code> — отдельный поворот пушки,
+              <code>shoot</code> — выстрел. Направления <code>up down left right</code>. Шаг раз в 30 обновлений (0,3 с),
+              перезарядка 60 обновлений (0,6 с). Снаряд проходит клетку за обновление.
+            </p>
+            <p>
+              <code>s["tick"]</code> — такт 0…1199. <code>s["grid"]</code> — строки поля, доступ по [y][x]
+              от (0,0) слева сверху. <code>.</code> пол, <code>b</code> кирпич, <code>#</code> сталь,
+              <code>~</code> вода, <code>g</code> куст.
+            </p>
+            <p>
+              <code>s["me"]</code> — словарь танка. Поля
+              <code>id, x, y, dir, hp, kills, damage, deaths</code>. В тактах <code>cooldown</code> до
+              выстрела, <code>delay</code> до хода и <code>shield</code> защиты. <code>s["enemies"]</code> —
+              список живых противников с теми же полями. <code>s["bullets"]</code> — снаряды с
+              <code>x, y, dir, owner</code>.
+            </p>
+            <p>
+              Из <code>arena</code> можно импортировать <code>distance(a, b)</code> — расстояние между
+              танками по клеткам, <code>shot(s, enemy)</code> — направление для прямого попадания,
+              <code>route(s, enemy)</code> — шаг к цели, <code>dodge(s)</code> — манёвр уклонения и
+              <code>adjacent(s, direction)</code> — тип соседней клетки. Если направления нет, функция
+              вернёт <code>None</code>.
+            </p>
+            <p>Лимит на решение — 500 мс. Ошибка отключает танк на текущий бой.</p>
+          </details>
+        </div>
+        <p id="manual" hidden>
+          Направление движения задаёт направление стрельбы. Удерживайте кнопку огня для повторных выстрелов.
+        </p>
+        <div id="error" role="alert"></div>
+        <div class="actions">
+          <button class="secondary" id="check"><i data-lucide="play"></i>Проверить</button>
+          <button class="primary" id="save">Сохранить</button>
+        </div>
+      </article>
+    </dialog>
+    <dialog id="results">
+      <article>
+        <div class="dialog-title">
+          <h2><i data-lucide="trophy"></i>Итоги боя</h2>
+          <button class="square close" title="Закрыть"><i data-lucide="x"></i></button>
+        </div>
+        <h3 id="winner"></h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Танк</th>
+              <th>Фраги</th>
+              <th>Урон</th>
+              <th>Смерти</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <div class="actions">
+          <button id="lobby" class="secondary">Настройки</button
+          ><button id="again" class="primary">Ещё бой</button>
+        </div>
+      </article>
+    </dialog>
+    <dialog id="fault">
+      <article>
+        <div class="dialog-title">
+          <h2>Ошибка бота</h2>
+          <button class="square close" title="Закрыть"><i data-lucide="x"></i></button>
+        </div>
+        <pre id="trace"></pre>
+      </article>
+    </dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
