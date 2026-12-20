@@ -87,7 +87,13 @@ export class Game {
         t.y = y
       }
     }
-    Object.assign(t, { hp: 3, shield: SPAWN_SHIELD, cooldown: 0, delay: 0, dir: t.x < 13 ? 'right' : 'left' })
+    Object.assign(t, {
+      hp: 3,
+      shield: SPAWN_SHIELD,
+      cooldown: 0,
+      delay: 0,
+      dir: t.x < 13 ? 'right' : 'left',
+    })
     this.effects.push({ kind: 'spawn', x: t.x, y: t.y })
   }
   private impact(b: Bullet) {

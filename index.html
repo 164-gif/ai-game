@@ -125,17 +125,17 @@ def tick(s):
             >
             <p>
               <code>move</code> — шаг и поворот, <code>aim</code> — отдельный поворот пушки,
-              <code>shoot</code> — выстрел. Направления <code>up down left right</code>. Шаг раз в 30 обновлений (0,3 с),
-              перезарядка 60 обновлений (0,6 с). Снаряд проходит клетку за обновление.
+              <code>shoot</code> — выстрел. Направления <code>up down left right</code>. Шаг раз в 30
+              обновлений (0,3 с), перезарядка 60 обновлений (0,6 с). Снаряд проходит клетку за обновление.
             </p>
             <p>
-              <code>s["tick"]</code> — такт 0…1199. <code>s["grid"]</code> — строки поля, доступ по [y][x]
-              от (0,0) слева сверху. <code>.</code> пол, <code>b</code> кирпич, <code>#</code> сталь,
+              <code>s["tick"]</code> — обновление 0…11999. <code>s["grid"]</code> — строки поля, доступ по
+              [y][x] от (0,0) слева сверху. <code>.</code> пол, <code>b</code> кирпич, <code>#</code> сталь,
               <code>~</code> вода, <code>g</code> куст.
             </p>
             <p>
               <code>s["me"]</code> — словарь танка. Поля
-              <code>id, x, y, dir, hp, kills, damage, deaths</code>. В тактах <code>cooldown</code> до
+              <code>id, x, y, dir, hp, kills, damage, deaths</code>. В обновлениях <code>cooldown</code> до
               выстрела, <code>delay</code> до хода и <code>shield</code> защиты. <code>s["enemies"]</code> —
               список живых противников с теми же полями. <code>s["bullets"]</code> — снаряды с
               <code>x, y, dir, owner</code>.

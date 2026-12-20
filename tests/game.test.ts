@@ -25,15 +25,14 @@ test('all maps have 10 valid spawn points and no isolated opponents', () => {
 test('movement respects cooldowns and cannot claim contested tiles', () => {
   const g = new Game(2, 0)
   Object.assign(g.tanks[1], { x: 4, y: 2 })
-  g.step([{ move: 'right' }, { move: 'left' }])
+  for (let i = 0; i < MOVE_DELAY; i++) g.step([{ move: 'right' }, { move: 'left' }])
   assert.deepEqual(
     g.tanks.map((t) => t.x),
     [2, 4],
   )
   for (let i = 0; i < MOVE_DELAY; i++) g.step([{ move: 'left' }])
   assert.equal(g.tanks[0].x, 1)
-  g.step([{ move: 'left' }])
-  g.step([{ move: 'left' }])
+  for (let i = 0; i < MOVE_DELAY; i++) g.step([{ move: 'left' }])
   assert.equal(g.tanks[0].x, 0)
 })
 
