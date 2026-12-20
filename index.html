@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#101115" />
     <title>TankBots — Арена Python</title>
-    <link rel="icon" href="/tank.svg" />
+    <link rel="icon" href="%BASE_URL%tank.svg" />
   </head>
   <body>
     <main>
       <header>
-        <h1><img src="/tank.svg" alt="" />TANK<span>BOTS</span></h1>
+        <h1><img src="%BASE_URL%tank.svg" alt="" />TANK<span>BOTS</span></h1>
         <nav>
           <button id="cup" title="Турнир ботов"><i data-lucide="trophy"></i><span>Турнир</span></button>
           <button id="help"><i data-lucide="circle-help"></i>Как играть</button>
@@ -189,7 +189,7 @@
         </div>
         <div id="bot">
           <div class="files">
-            <span><img src="/python.svg" alt="" /><b id="filename"></b></span>
+            <span><img src="%BASE_URL%python.svg" alt="" /><b id="filename"></b></span>
             <button id="open" title="Загрузить .py"><i data-lucide="upload"></i>Загрузить</button>
             <input type="file" id="file" accept=".py,text/x-python" hidden />
             <button id="download" title="Скачать .py"><i data-lucide="download"></i></button>

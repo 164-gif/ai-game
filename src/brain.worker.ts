@@ -11,7 +11,7 @@ let py: any,
 self.onmessage = async ({ data }) => {
   try {
     if (data.op === 'init') {
-      const indexURL = new URL('/python/', self.location.origin).href
+      const indexURL = new URL(`${import.meta.env.BASE_URL}python/`, self.location.origin).href
       const { loadPyodide } = await import(/* @vite-ignore */ indexURL + 'pyodide.mjs')
       py = await loadPyodide({ indexURL, stdout: () => {} })
       py.FS.writeFile('/home/pyodide/arena.py', helpers)

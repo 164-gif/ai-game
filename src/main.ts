@@ -314,7 +314,7 @@ function drawRoster() {
       if (setupMode) {
         if (p.mode === 'python') {
           const icon = new Image()
-          icon.src = '/python.svg'
+          icon.src = `${import.meta.env.BASE_URL}python.svg`
           icon.alt = ''
           sub.append(icon, p.file)
         } else sub.textContent = p.mode === 'wasd' ? 'WASD + Space' : '↑←↓→ + Enter'
